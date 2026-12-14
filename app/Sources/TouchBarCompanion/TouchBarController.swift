@@ -38,6 +38,8 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     private lazy var contextMaxWidth = contextButton.widthAnchor.constraint(lessThanOrEqualToConstant: 400)
     private var renderedRequestId: String?
     private var autoPresented = false
+    /// The TouchBarServer the tray item was registered with; a restarted one has forgotten it.
+    private var serverPID = PrivateTouchBar.touchBarServerPID()
 
     /// - Parameter icon: shown before the context text (the BTT setup used the Claude logo).
     init(icon: NSImage?) {
@@ -79,7 +81,16 @@ final class TouchBarController: NSObject, NSTouchBarDelegate {
     }
 
     func reassertControlStrip() {
-        if let trayItem { PrivateTouchBar.reassertControlStripPresence(trayItem) }
+        guard let trayItem else { return }
+        if let pid = PrivateTouchBar.touchBarServerPID(), pid != serverPID {
+            NSLog("TouchBarCompanion: TouchBarServer restarted; adding the Control Strip item again")
+            serverPID = pid
+            PrivateTouchBar.removeFromControlStrip(trayItem)
+            PrivateTouchBar.addToControlStrip(trayItem)
+            autoPresented = false
+        } else {
+            PrivateTouchBar.reassertControlStripPresence(trayItem)
+        }
     }
 
     /// Without this, a killed process can leave a dead `CC` item behind in the Control Strip.
