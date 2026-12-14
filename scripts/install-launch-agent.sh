@@ -63,6 +63,8 @@ case "${1:-install}" in
 </plist>
 EOF
     launchctl bootstrap "$DOMAIN" "$PLIST"
+    # RunAtLoad alone can leave the job pending ("speculative" spawn) until later; start it now.
+    launchctl kickstart "$DOMAIN/$LABEL"
     echo "Installed and started: $LABEL"
     echo "Log: $LOG"
     ;;
